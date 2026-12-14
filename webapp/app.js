@@ -1180,6 +1180,14 @@
     }
     return v;
   }
+  function unrealizedPnl() {
+    let pnl = 0;
+    for (const c in state.account.positions) {
+      const p = state.account.positions[c];
+      pnl += p.shares * (livePrice(c) - p.avgCost);
+    }
+    return pnl;
+  }
   function accountTotal() { return state.account.cash + positionValue(); }
   function accountPnl() { return accountTotal() - state.account.capital; }
   function positionList() {
@@ -1742,20 +1750,26 @@
     });
     renderSellAdvice();
     const posV = positionValue();
+    const upnl = unrealizedPnl();
     $("#posSummary").innerHTML = rows.length ?
       "持倉市值 " + fmtMoney(posV) + " · 現金 " + fmtMoney(state.account.cash) +
-      " · 總資產 " + fmtMoney(accountTotal()) + " · 總損益 <span class='" + pctClass(accountPnl()) + "'>" +
-      fmtMoney(accountPnl()) + " (" + fmtPct(accountPnl() / state.account.capital) + ")</span>" : "";
+      " · 總資產 " + fmtMoney(accountTotal()) +
+      " · 目前損益 <span class='" + pctClass(upnl) + "'>" + fmtMoney(upnl) + " (" + fmtPct(upnl / state.account.capital) + ")</span>" +
+      " · 總損益 <span class='" + pctClass(accountPnl()) + "'>" + fmtMoney(accountPnl()) + " (" + fmtPct(accountPnl() / state.account.capital) + ")</span>" : "";
   }
 
   function renderDashboard() {
     $("#cCash").textContent = fmtMoney(state.account.cash);
     $("#cPosition").textContent = fmtMoney(positionValue());
     $("#cTotal").textContent = fmtMoney(accountTotal());
-    const pnl = accountPnl();
-    const cPnl = $("#cPnl");
-    cPnl.textContent = fmtMoney(pnl) + " (" + fmtPct(pnl / state.account.capital) + ")";
-    cPnl.className = "card-value " + pctClass(pnl);
+    const upnl = unrealizedPnl();
+    const cUpnl = $("#cUnrealizedPnl");
+    cUpnl.textContent = fmtMoney(upnl) + " (" + fmtPct(upnl / state.account.capital) + ")";
+    cUpnl.className = "card-value " + pctClass(upnl);
+    const tpnl = accountPnl();
+    const cTpnl = $("#cTotalPnl");
+    cTpnl.textContent = fmtMoney(tpnl) + " (" + fmtPct(tpnl / state.account.capital) + ")";
+    cTpnl.className = "card-value " + pctClass(tpnl);
     const top = D.stocks.filter((s) => s.predReturn > 0).slice(0, 5);
     $("#topTable").innerHTML =
       "<thead><tr><th>#</th><th>股票</th><th class='num-r'>現價</th><th class='num-r'>預測報酬</th><th>訊號</th></tr></thead><tbody>" +
